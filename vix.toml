@@ -13,3 +13,246 @@ includes = { interface = ["include"] }
 member = "nlohmann-json"
 target = "json"
 visibility = "interface"
+
+[[targets]]
+name = "build-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_build_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "build-test"
+target = "build-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "convert-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_convert_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "convert-test"
+target = "convert-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "dumps-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_dumps_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "dumps-test"
+target = "dumps-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "include-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_include_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "include-test"
+target = "include-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "jpath-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_jpath_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "jpath-test"
+target = "jpath-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "loads-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_loads_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "loads-test"
+target = "loads-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "simple-test"
+kind = "executable"
+default-build = false
+sources = ["tests/json_simple_test.cpp"]
+uses = { private = ["json"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "simple-test"
+target = "simple-test"
+timeout-ms = 30000
+
+[[targets]]
+name = "quick-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_quick"
+sources = ["examples/quick_start.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "builders-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_builders"
+sources = ["examples/builders.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "jpath-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_jpath"
+sources = ["examples/jpath.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "io-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_io"
+sources = ["examples/io.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-01-basic-values-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_01_basic_values"
+sources = ["examples/json_simple/01_basic_values.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-02-arrays-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_02_arrays"
+sources = ["examples/json_simple/02_arrays.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-03-objects-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_03_objects"
+sources = ["examples/json_simple/03_objects.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-04-nested-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_04_nested"
+sources = ["examples/json_simple/04_nested.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-05-mutation-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_05_mutation"
+sources = ["examples/json_simple/05_mutation.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-06-iteration-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_06_iteration"
+sources = ["examples/json_simple/06_iteration.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-07-merge-and-erase-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_07_merge_and_erase"
+sources = ["examples/json_simple/07_merge_and_erase.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-08-to-nlohmann-json-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_08_to_nlohmann_json"
+sources = ["examples/json_simple/08_to_nlohmann_json.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-bench-simple-vs-nlohmann-example"
+kind = "executable"
+default-build = false
+output-name = "vix_json_simple_bench_simple_vs_nlohmann"
+sources = ["examples/json_simple/bench_simple_vs_nlohmann.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "build-bench"
+kind = "executable"
+default-build = false
+output-name = "json_build_bench"
+sources = ["benchmarks/json_build_bench.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "convert-bench"
+kind = "executable"
+default-build = false
+output-name = "json_convert_bench"
+sources = ["benchmarks/json_convert_bench.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "dumps-bench"
+kind = "executable"
+default-build = false
+output-name = "json_dumps_bench"
+sources = ["benchmarks/json_dumps_bench.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "jpath-bench"
+kind = "executable"
+default-build = false
+output-name = "json_jpath_bench"
+sources = ["benchmarks/json_jpath_bench.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "loads-bench"
+kind = "executable"
+default-build = false
+output-name = "json_loads_bench"
+sources = ["benchmarks/json_loads_bench.cpp"]
+uses = { private = ["json"] }
+
+[[targets]]
+name = "simple-bench"
+kind = "executable"
+default-build = false
+output-name = "json_simple_bench"
+sources = ["benchmarks/json_simple_bench.cpp"]
+uses = { private = ["json"] }
