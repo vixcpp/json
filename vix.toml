@@ -1,0 +1,15 @@
+format = 2
+
+[project]
+name = "vix-json"
+cxx-standard = "c++20"
+
+[[targets]]
+name = "json"
+kind = "interface"
+includes = { interface = ["include"] }
+
+[[targets.local-uses]]
+member = "nlohmann-json"
+target = "json"
+visibility = "interface"
