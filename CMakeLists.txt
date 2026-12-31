@@ -111,10 +111,21 @@ if (NOT _VIX_JSON_PROVIDER)
   )
   FetchContent_MakeAvailable(nlohmann_json_fallback)
 
+  # Accept both official nlohmann layouts and explicitly supplied verified
+  # local providers. Source packages must not require a download or a synthetic
+  # single_include alias merely because their preserved headers use include/.
+  if(EXISTS "${nlohmann_json_fallback_SOURCE_DIR}/single_include/nlohmann/json.hpp")
+    set(_VIX_JSON_BUNDLED_INCLUDE_DIR "${nlohmann_json_fallback_SOURCE_DIR}/single_include")
+  elseif(EXISTS "${nlohmann_json_fallback_SOURCE_DIR}/include/nlohmann/json.hpp")
+    set(_VIX_JSON_BUNDLED_INCLUDE_DIR "${nlohmann_json_fallback_SOURCE_DIR}/include")
+  else()
+    message(FATAL_ERROR "[json] Selected local nlohmann provider has no supported header layout.")
+  endif()
+
   # Do not export the fetched target itself. Its headers are installed below
   # whenever this provider is selected, including umbrella SDK builds.
   target_include_directories(vix_json INTERFACE
-    $<BUILD_INTERFACE:${nlohmann_json_fallback_SOURCE_DIR}/single_include>
+    $<BUILD_INTERFACE:${_VIX_JSON_BUNDLED_INCLUDE_DIR}>
   )
 
   set(_VIX_JSON_PROVIDER "nlohmann_json (bundled header-only)")
@@ -126,7 +137,7 @@ set(VIX_JSON_BUNDLED ${_VIX_JSON_INSTALL_FALLBACK})
 if (_VIX_JSON_INSTALL_FALLBACK)
   set_property(TARGET vix_json PROPERTY
     VIX_JSON_BUNDLED_INCLUDE_DIR
-    "${nlohmann_json_fallback_SOURCE_DIR}/single_include"
+    "${_VIX_JSON_BUNDLED_INCLUDE_DIR}"
   )
 endif()
 
@@ -173,7 +184,7 @@ endif()
 
 if (_VIX_JSON_INSTALL_FALLBACK)
   install(
-    DIRECTORY "${nlohmann_json_fallback_SOURCE_DIR}/single_include/nlohmann"
+    DIRECTORY "${_VIX_JSON_BUNDLED_INCLUDE_DIR}/nlohmann"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     FILES_MATCHING PATTERN "*.hpp"
   )
