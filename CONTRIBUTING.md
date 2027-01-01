@@ -27,33 +27,19 @@ Please check all that apply:
 Briefly describe how you verified your changes. Include exact steps if others want to reproduce:
 
 ```bash
-# Create and enter build directory
-mkdir build && cd build
-
-# Configure the project (example builds are enabled by default)
-cmake ..
-
-# Build all targets
-make -j$(nproc)
+# From the root Vix native workspace
+vix build json::quick-example --backend native
+vix test json::loads-test --backend native --fail-fast
 ```
 
-You should see example binaries compiled, such as:
-
-vix_json_quick
-
-vix_json_builders
-
-vix_json_jpath
-
-vix_json_io
-
-You can run them individually:
+Examples are explicit nondefault targets in `modules/json/vix.toml`, with the
+workspace's declared local `nlohmann-json` provider. Run them individually:
 
 ```bash
-./vix_json_quick
-./vix_json_builders
-./vix_json_jpath
-./vix_json_io
+vix run json::quick-example --backend native
+vix run json::builders-example --backend native
+vix run json::jpath-example --backend native
+vix run json::io-example --backend native
 ```
 
 If applicable, mention unit or integration tests you added.

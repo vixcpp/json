@@ -553,19 +553,24 @@ examples/json_simple/
 Build examples:
 
 ```bash
-vix build --build-target all -v -- -DVIX_JSON_BUILD_EXAMPLES=ON
+vix build json::quick-example --backend native
+vix build json::simple-01-basic-values-example --backend native
 ```
 
 Run examples:
 
 ```bash
-./build-ninja/bin/vix_json_quick
-./build-ninja/bin/vix_json_builders
-./build-ninja/bin/vix_json_jpath
-./build-ninja/bin/vix_json_io
-./build-ninja/bin/vix_json_simple_01_basic_values
-./build-ninja/bin/vix_json_simple_08_to_nlohmann_json
+vix run json::quick-example --backend native
+vix run json::builders-example --backend native
+vix run json::jpath-example --backend native
+vix run json::io-example --backend native
+vix run json::simple-01-basic-values-example --backend native
+vix run json::simple-08-to-nlohmann-json-example --backend native
 ```
+
+Run these commands from the root Vix workspace. The module's `vix.toml`
+declares examples as explicit nondefault targets; no build-wide example
+switch is needed.
 
 ## Tests
 
@@ -590,19 +595,13 @@ json_simple_test.cpp
 Build and run tests:
 
 ```bash
-vix build --build-target all -v -- -DVIX_JSON_BUILD_TESTS=ON
-vix tests
+vix test json:: --backend native --fail-fast
 ```
 
-Or build everything:
+For a targeted regression:
 
 ```bash
-vix build --build-target all -v -- \
-  -DVIX_JSON_BUILD_EXAMPLES=ON \
-  -DVIX_JSON_BUILD_TESTS=ON \
-  -DVIX_JSON_BUILD_BENCHMARKS=ON
-
-vix tests
+vix test json::loads-test --backend native --fail-fast
 ```
 
 ## Benchmarks
@@ -627,18 +626,19 @@ json_simple_bench.cpp
 Build benchmarks:
 
 ```bash
-vix build --build-target all -v -- -DVIX_JSON_BUILD_BENCHMARKS=ON
+vix build json::build-bench --backend native -r
+vix build json::convert-bench --backend native -r
 ```
 
 Run benchmarks:
 
 ```bash
-./build-ninja/bin/json_build_bench
-./build-ninja/bin/json_convert_bench
-./build-ninja/bin/json_dumps_bench
-./build-ninja/bin/json_jpath_bench
-./build-ninja/bin/json_loads_bench
-./build-ninja/bin/json_simple_bench
+vix run json::build-bench --backend native -r
+vix run json::convert-bench --backend native -r
+vix run json::dumps-bench --backend native -r
+vix run json::jpath-bench --backend native -r
+vix run json::loads-bench --backend native -r
+vix run json::simple-bench --backend native -r
 ```
 
 Benchmark result snapshots are stored in:
@@ -660,32 +660,21 @@ benchmarks/results/json_simple_bench.md
 benchmarks/results/vix_json_simple_bench_simple_vs_nlohmann.md
 ```
 
-## CMake options
+## Native build declarations
 
-| Option                      | Default | Description           |
-| --------------------------- | ------: | --------------------- |
-| `VIX_JSON_BUILD_EXAMPLES`   |   `OFF` | Build JSON examples   |
-| `VIX_JSON_BUILD_TESTS`      |   `OFF` | Build JSON tests      |
-| `VIX_JSON_BUILD_BENCHMARKS` |   `OFF` | Build JSON benchmarks |
-
-Example:
-
-```bash
-vix build --build-target all -v -- \
-  -DVIX_JSON_BUILD_EXAMPLES=ON \
-  -DVIX_JSON_BUILD_TESTS=ON \
-  -DVIX_JSON_BUILD_BENCHMARKS=ON
-```
+`vix.toml` is the source of truth for the header-only library, seven test
+targets, examples and benchmarks. Select qualified targets individually from
+the root workspace. Tests retain their assertions in Release. Historical
+`VIX_JSON_BUILD_*` CMake options do not configure the native build.
 
 ## Dependency provider
 
 The module uses `nlohmann_json`.
 
-Provider resolution:
-
-1. use installed `nlohmann_json` CMake config package,
-2. use CMake find-module mode,
-3. fetch a header-only fallback for local builds.
+The native workspace binds the explicit `nlohmann-json::json` provider from
+`third_party/nlohmann-json`. Parsing and building the module do not download
+a fallback. Qualification may supply a separately verified system provider
+through its private workspace preparation, without changing this public API.
 
 Public target:
 
@@ -697,25 +686,14 @@ The module itself is header-only.
 
 ## Installation
 
-Standalone installation installs the headers and exports the package target.
-
-Typical standalone install flow:
-
-```bash
-vix build --build-target all -v
-```
-
-For packaging, the CMake install rules export:
-
-```txt
-vix_jsonTargets
-```
-
-When built as part of the Vix umbrella, it exports into:
-
-```txt
-VixTargets
-```
+The header-only module's prepared external CMake source package exports
+`vix::json` through `find_package(vix_json CONFIG REQUIRED)`. Its transitive
+`nlohmann_json` provider must be supplied explicitly. Maintainer preparation
+uses `scripts/prepare_native_cmake.py` and the compiled
+`cli::package-source-tool` in the containing Vix workspace. Headers, source
+closure, dependencies and install metadata are projected from the native
+model rather than a second handwritten CMake graph. This package is distinct
+from the official Vix SDK's public Standard and Domain components.
 
 ## API guide
 

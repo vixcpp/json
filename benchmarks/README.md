@@ -13,26 +13,33 @@ These benchmarks are meant for quick local checks, regression tracking, and unde
 
 ## Build
 
-From the JSON module root:
+From the root Vix native workspace, select the Release benchmark targets:
 
 ```bash
-vix build --build-target all -v -- \
-  -DVIX_JSON_BUILD_EXAMPLES=ON \
-  -DVIX_JSON_BUILD_TESTS=ON \
-  -DVIX_JSON_BUILD_BENCHMARKS=ON
+vix build json::build-bench --backend native -r
+vix build json::convert-bench --backend native -r
 ```
+
+Select other declared benchmark targets in the same way. They are nondefault
+targets in `modules/json/vix.toml`; tests and unrelated examples are not needed
+to build one benchmark.
 
 ## Run
 
 ```bash
-./build-ninja/bin/json_build_bench
-./build-ninja/bin/json_convert_bench
-./build-ninja/bin/json_dumps_bench
-./build-ninja/bin/json_jpath_bench
-./build-ninja/bin/json_loads_bench
-./build-ninja/bin/json_simple_bench
-./build-ninja/bin/vix_json_simple_bench_simple_vs_nlohmann
+vix run json::build-bench --backend native -r
+vix run json::convert-bench --backend native -r
+vix run json::dumps-bench --backend native -r
+vix run json::jpath-bench --backend native -r
+vix run json::loads-bench --backend native -r
+vix run json::simple-bench --backend native -r
+vix run json::simple-bench-simple-vs-nlohmann-example --backend native -r
 ```
+
+Warm the selected target first when measuring only execution. Report the
+actual executable and configuration alongside new results. The snapshots
+below retain their original unoptimized configuration and are not results
+from these new Release commands.
 
 ## Result snapshots
 
