@@ -1,487 +1,168 @@
 name: JSON Strict CI
-
-on:
+'on':
   push:
-    branches: [main, master, dev]
+    branches:
+    - main
+    - master
+    - dev
     paths:
-      - ".github/workflows/json-strict-ci.yml"
-      - "CMakeLists.txt"
-      - "include/**"
-      - "examples/**"
-      - "tests/**"
-      - "benchmarks/**"
-      - "cmake/**"
-      - "scripts/**"
-      - "README.md"
-      - "CHANGELOG.md"
-      - "CONTRIBUTING.md"
-      - "vix.json"
-
+    - .github/workflows/json-strict-ci.yml
+    - CMakeLists.txt
+    - include/**
+    - examples/**
+    - tests/**
+    - benchmarks/**
+    - cmake/**
+    - scripts/**
+    - README.md
+    - CHANGELOG.md
+    - CONTRIBUTING.md
+    - vix.json
+    - vix.toml
   pull_request:
-    branches: [main, master, dev]
+    branches:
+    - main
+    - master
+    - dev
     paths:
-      - ".github/workflows/json-strict-ci.yml"
-      - "CMakeLists.txt"
-      - "include/**"
-      - "examples/**"
-      - "tests/**"
-      - "benchmarks/**"
-      - "cmake/**"
-      - "scripts/**"
-      - "README.md"
-      - "CHANGELOG.md"
-      - "CONTRIBUTING.md"
-      - "vix.json"
-
-  workflow_dispatch:
-
+    - .github/workflows/json-strict-ci.yml
+    - CMakeLists.txt
+    - include/**
+    - examples/**
+    - tests/**
+    - benchmarks/**
+    - cmake/**
+    - scripts/**
+    - README.md
+    - CHANGELOG.md
+    - CONTRIBUTING.md
+    - vix.json
+    - vix.toml
+  workflow_dispatch: null
 permissions:
   contents: read
-
 env:
-  DEPS: >
-    build-essential
-    cmake
-    ninja-build
-    clang
-    llvm
-    lld
-    g++
-    cppcheck
-    clang-tidy
-    valgrind
-    pkg-config
-    git
-    nlohmann-json3-dev
   BUILD_JOBS: 2
-
 jobs:
   build:
-    name: Build (${{ matrix.compiler }}, examples=${{ matrix.examples }}, tests=${{ matrix.tests }}, benchmarks=${{ matrix.benchmarks }}, provider=${{ matrix.provider }})
-    runs-on: ubuntu-latest
-
+    name: Build (${{ matrix.compiler }}, examples=${{ matrix.examples }}, tests=${{ matrix.tests }}, benchmarks=${{ matrix.benchmarks
+      }}, provider=${{ matrix.provider }})
     strategy:
       fail-fast: false
       matrix:
-        compiler: [clang, gcc]
-        examples: [ON, OFF]
-        tests: [ON, OFF]
-        benchmarks: [ON, OFF]
-        provider: [system, fallback]
+        compiler:
+        - clang
+        - gcc
+        examples:
+        - 'ON'
+        - 'OFF'
+        tests:
+        - 'ON'
+        - 'OFF'
+        benchmarks:
+        - 'ON'
+        - 'OFF'
+        provider:
+        - system
+        - fallback
         exclude:
-          - examples: OFF
-            tests: OFF
-            benchmarks: ON
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Remove system nlohmann_json for fallback mode
-        if: matrix.provider == 'fallback'
-        run: |
-          sudo apt-get remove -y nlohmann-json3-dev || true
-          dpkg -l | grep nlohmann || true
-
-      - name: Select compiler
-        run: |
-          if [ "${{ matrix.compiler }}" = "clang" ]; then
-            echo "CC=clang" >> "$GITHUB_ENV"
-            echo "CXX=clang++" >> "$GITHUB_ENV"
-          else
-            echo "CC=gcc" >> "$GITHUB_ENV"
-            echo "CXX=g++" >> "$GITHUB_ENV"
-          fi
-
-      - name: Configure
-        run: |
-          cmake -G Ninja -S . -B build \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-            -DVIX_JSON_BUILD_EXAMPLES=${{ matrix.examples }} \
-            -DVIX_JSON_BUILD_TESTS=${{ matrix.tests }} \
-            -DVIX_JSON_BUILD_BENCHMARKS=${{ matrix.benchmarks }}
-
-      - name: Build
-        run: |
-          cmake --build build -j"${BUILD_JOBS}"
-
-      - name: Run tests
-        if: matrix.tests == 'ON'
-        run: |
-          ctest --test-dir build --output-on-failure
-
-      - name: Print executables
-        run: |
-          echo "---- executables ----"
-          find build -type f -executable | sort || true
-
+        - examples: 'OFF'
+          tests: 'OFF'
+          benchmarks: 'ON'
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: build
+      mode: build
+      runner: ubuntu-24.04
+      matrix-json: ${{ toJSON(matrix) }}
+      timeout-minutes: 60
   runtime-smoke:
     name: Runtime Smoke Checks
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure runtime build
-        run: |
-          cmake -G Ninja -S . -B build-runtime \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DVIX_JSON_BUILD_EXAMPLES=ON \
-            -DVIX_JSON_BUILD_TESTS=ON \
-            -DVIX_JSON_BUILD_BENCHMARKS=OFF
-
-      - name: Build runtime artifacts
-        run: |
-          cmake --build build-runtime -j"${BUILD_JOBS}"
-
-      - name: Run test suite
-        run: |
-          ctest --test-dir build-runtime --output-on-failure
-
-      - name: List candidate executables
-        run: |
-          echo "---- runtime candidates ----"
-          find build-runtime -type f -executable | sort || true
-
-      - name: Run smoke checks on example executables
-        shell: bash
-        run: |
-          set +e
-          FAIL=0
-
-          mapfile -t CANDIDATES < <(
-            find build-runtime -type f -executable | while read -r exe; do
-              base="$(basename "$exe")"
-
-              if [[ "$exe" =~ /CMakeFiles/ ]]; then
-                continue
-              fi
-
-              if [[ "$base" =~ (cmake|ctest) ]]; then
-                continue
-              fi
-
-              if [[ "$base" =~ _test$ ]]; then
-                continue
-              fi
-
-              echo "$exe"
-            done | sort -u
-          )
-
-          if [ ${#CANDIDATES[@]} -eq 0 ]; then
-            echo "No executable candidates found."
-            exit 0
-          fi
-
-          for exe in "${CANDIDATES[@]}"; do
-            echo "==> Smoke run: $exe"
-            timeout 5s "$exe" >/tmp/json_smoke.log 2>&1
-            STATUS=$?
-            cat /tmp/json_smoke.log || true
-
-            if [ $STATUS -ne 0 ] && [ $STATUS -ne 124 ]; then
-              echo "::warning::Non-zero exit status from $exe (status=$STATUS)"
-              FAIL=1
-            fi
-          done
-
-          if [ $FAIL -ne 0 ]; then
-            echo "::warning::Some smoke runs reported issues."
-          else
-            echo "Smoke runs completed."
-          fi
-
-          exit 0
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: runtime-smoke
+      mode: build
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      timeout-minutes: 60
   static-analysis:
     name: Static Analysis
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure for analysis
-        run: |
-          cmake -G Ninja -S . -B build-analyze \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-            -DVIX_JSON_BUILD_EXAMPLES=ON \
-            -DVIX_JSON_BUILD_TESTS=ON \
-            -DVIX_JSON_BUILD_BENCHMARKS=ON
-
-      - name: Run clang-tidy on source files
-        run: |
-          set +e
-
-          find examples tests benchmarks -name '*.cpp' -print0 \
-            | xargs -0 -r -n1 -P2 clang-tidy -p build-analyze
-
-          STATUS=$?
-
-          if [ $STATUS -ne 0 ]; then
-            echo "::warning::clang-tidy reported issues."
-          else
-            echo "clang-tidy completed successfully."
-          fi
-
-          exit 0
-
-      - name: Run cppcheck on headers, examples, tests, and benchmarks
-        run: |
-          set +e
-
-          cppcheck \
-            --enable=all \
-            --std=c++20 \
-            --inconclusive \
-            --quiet \
-            --suppress=missingIncludeSystem \
-            include/ examples/ tests/ benchmarks/
-
-          STATUS=$?
-
-          if [ $STATUS -ne 0 ]; then
-            echo "::warning::cppcheck reported issues."
-          else
-            echo "cppcheck completed successfully."
-          fi
-
-          exit 0
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: static-analysis
+      mode: analysis
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      timeout-minutes: 60
   valgrind:
     name: Valgrind Checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure valgrind build
-        run: |
-          cmake -G Ninja -S . -B build-valgrind \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DVIX_JSON_BUILD_EXAMPLES=ON \
-            -DVIX_JSON_BUILD_TESTS=ON \
-            -DVIX_JSON_BUILD_BENCHMARKS=OFF
-
-      - name: Build
-        run: |
-          cmake --build build-valgrind -j"${BUILD_JOBS}"
-
-      - name: Run tests under CTest first
-        run: |
-          ctest --test-dir build-valgrind --output-on-failure
-
-      - name: Run valgrind on test and example executables
-        shell: bash
-        run: |
-          set +e
-          FAIL=0
-
-          mapfile -t BINS < <(
-            find build-valgrind -type f -executable | while read -r exe; do
-              base="$(basename "$exe")"
-
-              if [[ "$exe" =~ /CMakeFiles/ ]]; then
-                continue
-              fi
-
-              if [[ "$base" =~ (cmake|ctest) ]]; then
-                continue
-              fi
-
-              echo "$exe"
-            done | sort -u
-          )
-
-          if [ ${#BINS[@]} -eq 0 ]; then
-            echo "No candidate executables found for valgrind."
-            exit 0
-          fi
-
-          for exe in "${BINS[@]}"; do
-            echo "==> Valgrind: $exe"
-            timeout 20s valgrind \
-              --leak-check=full \
-              --show-leak-kinds=all \
-              --track-origins=yes \
-              --error-exitcode=99 \
-              "$exe"
-
-            STATUS=$?
-
-            if [ $STATUS -ne 0 ] && [ $STATUS -ne 124 ]; then
-              echo "::warning::Valgrind reported issues for $exe"
-              FAIL=1
-            fi
-          done
-
-          if [ $FAIL -ne 0 ]; then
-            echo "::warning::Valgrind detected potential issues."
-          else
-            echo "Valgrind checks completed."
-          fi
-
-          exit 0
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: valgrind
+      mode: valgrind
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      timeout-minutes: 30
   standalone-package-check:
     name: Standalone Package Export Check
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure installable standalone build
-        run: |
-          cmake -G Ninja -S . -B build-install \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DVIX_JSON_BUILD_EXAMPLES=OFF \
-            -DVIX_JSON_BUILD_TESTS=OFF \
-            -DVIX_JSON_BUILD_BENCHMARKS=OFF \
-            -DCMAKE_INSTALL_PREFIX="${PWD}/.ci-install"
-
-      - name: Build standalone package
-        run: |
-          cmake --build build-install -j"${BUILD_JOBS}"
-
-      - name: Install standalone package
-        run: |
-          cmake --install build-install
-
-      - name: Verify installed package files
-        run: |
-          echo "---- install tree ----"
-          find .ci-install -maxdepth 6 -type f | sort || true
-
-          test -f .ci-install/include/vix/json/json.hpp || \
-            (echo "::error::json.hpp not found"; exit 1)
-
-          test -f .ci-install/include/vix/json/jpath.hpp || \
-            (echo "::error::jpath.hpp not found"; exit 1)
-
-          test -f .ci-install/include/vix/json/Simple.hpp || \
-            (echo "::error::Simple.hpp not found"; exit 1)
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: standalone-package-check
+      mode: package
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      timeout-minutes: 60
   config-coverage:
     name: Configuration Coverage
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout json repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure release mode without examples/tests/benchmarks
-        run: |
-          cmake -G Ninja -S . -B build-release-min \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DVIX_JSON_BUILD_EXAMPLES=OFF \
-            -DVIX_JSON_BUILD_TESTS=OFF \
-            -DVIX_JSON_BUILD_BENCHMARKS=OFF
-
-      - name: Build release mode without examples/tests/benchmarks
-        run: |
-          cmake --build build-release-min -j"${BUILD_JOBS}"
-
-      - name: Configure release mode with examples and tests
-        run: |
-          cmake -G Ninja -S . -B build-release-examples-tests \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DVIX_JSON_BUILD_EXAMPLES=ON \
-            -DVIX_JSON_BUILD_TESTS=ON \
-            -DVIX_JSON_BUILD_BENCHMARKS=OFF
-
-      - name: Build release mode with examples and tests
-        run: |
-          cmake --build build-release-examples-tests -j"${BUILD_JOBS}"
-
-      - name: Run release tests
-        run: |
-          ctest --test-dir build-release-examples-tests --output-on-failure
-
-      - name: Configure release mode with benchmarks
-        run: |
-          cmake -G Ninja -S . -B build-release-benchmarks \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DVIX_JSON_BUILD_EXAMPLES=ON \
-            -DVIX_JSON_BUILD_TESTS=ON \
-            -DVIX_JSON_BUILD_BENCHMARKS=ON
-
-      - name: Build release mode with benchmarks
-        run: |
-          cmake --build build-release-benchmarks -j"${BUILD_JOBS}"
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: json
+      identity: config-coverage
+      mode: configuration
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      timeout-minutes: 60
   summary:
     name: JSON Strict CI Summary
     needs:
-      - build
-      - runtime-smoke
-      - static-analysis
-      - valgrind
-      - standalone-package-check
-      - config-coverage
+    - build
+    - runtime-smoke
+    - static-analysis
+    - valgrind
+    - standalone-package-check
+    - config-coverage
     runs-on: ubuntu-latest
-
     steps:
-      - name: Print summary
-        run: |
-          echo "JSON strict CI completed."
-          echo "This workflow validates:"
-          echo "- header-only build"
-          echo "- system provider mode"
-          echo "- fallback provider mode"
-          echo "- examples build"
-          echo "- tests build and execution"
-          echo "- benchmarks build"
-          echo "- runtime smoke checks"
-          echo "- static analysis"
-          echo "- valgrind"
-          echo "- standalone package export"
-          echo "- configuration coverage"
+    - name: Print summary
+      run: 'echo "JSON strict CI completed."
+
+        echo "This workflow validates:"
+
+        echo "- header-only build"
+
+        echo "- system provider mode"
+
+        echo "- fallback provider mode"
+
+        echo "- examples build"
+
+        echo "- tests build and execution"
+
+        echo "- benchmarks build"
+
+        echo "- runtime smoke checks"
+
+        echo "- static analysis"
+
+        echo "- valgrind"
+
+        echo "- standalone package export"
+
+        echo "- configuration coverage"
+
+        '
