@@ -87,6 +87,7 @@ jobs:
       runner: ubuntu-24.04
       matrix-json: '{}'
       timeout-minutes: 60
+      policies-json: '[{"build_type":"Debug","examples":true,"tests":true,"benchmarks":false,"smoke_examples":true}]'
   static-analysis:
     name: Static Analysis
     uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
@@ -97,6 +98,7 @@ jobs:
       runner: ubuntu-24.04
       matrix-json: '{}'
       timeout-minutes: 60
+      policies-json: '[{"build_type":"Debug","examples":true,"tests":true,"benchmarks":true,"smoke_examples":false}]'
   valgrind:
     name: Valgrind Checks
     uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
@@ -107,6 +109,7 @@ jobs:
       runner: ubuntu-24.04
       matrix-json: '{}'
       timeout-minutes: 30
+      policies-json: '[{"build_type":"Debug","examples":true,"tests":true,"benchmarks":false,"smoke_examples":false}]'
   standalone-package-check:
     name: Standalone Package Export Check
     uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
@@ -123,10 +126,11 @@ jobs:
     with:
       member: json
       identity: config-coverage
-      mode: configuration
+      mode: build
       runner: ubuntu-24.04
       matrix-json: '{}'
       timeout-minutes: 60
+      policies-json: '[{"build_type":"Release","examples":false,"tests":false,"benchmarks":false},{"build_type":"Release","examples":true,"tests":true,"benchmarks":false},{"build_type":"Release","examples":true,"tests":true,"benchmarks":true}]'
   summary:
     name: JSON Strict CI Summary
     needs:
